@@ -7,6 +7,9 @@ license = { text = "MIT" }
 authors = [{ name = "Mardaster" }]
 requires-python = ">=3.10"
 dependencies = []
+
+[project.optional-dependencies]
+socks = ["pysocks"]  # только для SOCKS-прокси (HTTP-прокси работают без зависимостей)
 keywords = ["lightcomm", "chat", "api", "client", "websocket", "webrtc"]
 classifiers = [
   "Programming Language :: Python :: 3",

@@ -14,6 +14,9 @@
 
 ```bash
 pip install git+https://github.com/Mardaster/LightComm.git
+
+# с поддержкой SOCKS-прокси (HTTP-прокси работают и без этого):
+pip install "git+https://github.com/Mardaster/LightComm.git#egg=lightcomm-api[socks]"
 ```
 
 или из клона:
