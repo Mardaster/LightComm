@@ -308,15 +308,13 @@ def chromium_seeds(profile: Path) -> list[bytes]:
 # ------------------------------------------------------ проверка seed --------
 
 def verify_with_wasm(seed: bytes) -> tuple[bool, str]:
-    """Seed валиден, если lc.wasm принимает его и подписывает."""
+    """Проверка seed: подпись pure-Python должна проходить самопроверку.
+    Node/lc.wasm больше не требуются для REST-авторизации."""
     try:
-        out = subprocess.run(
-            ["node", str(HERE / "signer.mjs"), seed.hex(), "ping"],
-            capture_output=True, text=True, check=True, timeout=30,
-        )
-        return (out.stdout.strip().startswith("{"), "ok")
-    except FileNotFoundError:
-        return (False, "Node.js не найден — установите с https://nodejs.org")
+        pub = publickey(seed)
+        sig = sign(seed, b"selftest")
+        ok = verify(pub, b"selftest", sig)
+        return (ok, "pure-python ed25519 selftest ok" if ok else "selftest failed")
     except Exception as e:
         return (False, str(e)[:120])
 
@@ -352,11 +350,11 @@ def verify_candidate(seed: bytes, target: tuple[str, str] | None) -> tuple[bool,
 def try_login_with_seed(seed: bytes, proxy: str | None = None) -> tuple[bool, dict | str]:
     """Финальная проверка: подписываем login:<ts> и логинимся на сервер."""
     try:
-        out = subprocess.run(
-            ["node", str(HERE / "signer.mjs"), seed.hex(), f"login:{int(__import__('time').time() * 1000)}"],
-            capture_output=True, text=True, check=True, timeout=30,
-        )
-        d = json.loads(out.stdout)
+        ts = int(time.time() * 1000)
+        payload = f"login:{ts}"
+        pub = publickey(seed)
+        sig = sign(seed, payload.encode())
+        d = {"pubkey_b64": base64.b64encode(pub).decode(), "sig_b64": base64.b64encode(sig).decode()}
     except Exception as e:
         return False, f"signer: {e}"
     ts = int(__import__("time").time() * 1000)

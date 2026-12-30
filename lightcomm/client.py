@@ -36,6 +36,7 @@ Ed25519-ключом identity — так же, как официальный в�
 
 from __future__ import annotations
 
+import base64
 import json
 import os
 import re
@@ -143,7 +144,22 @@ class LightComm:
         )
 
     def _sign(self, payload: str) -> tuple[str, str]:
-        """(pubkey_b64, sig_b64) для payload — через site WASM в Node."""
+        """(pubkey_b64, sig_b64) для payload.
+
+        По умолчанию — чистый Python (ed25519.py, без Node и без зависимостей).
+        Node/lc.wasm не нужен для REST: подписи Ed25519 идентичны сайтным.
+        LC_USE_NODE=1 — форсировать подпись через WASM сайта.
+        """
+        if not os.environ.get("LC_USE_NODE"):
+            from .ed25519 import publickey, sign
+
+            ts = payload.rsplit(":", 1)[-1]
+            sig = sign(self.seed, payload.encode())
+            pub = publickey(self.seed)
+            return (
+                base64.b64encode(pub).decode(),
+                base64.b64encode(sig).decode(),
+            )
         proc = subprocess.run(
             ["node", str(HERE / "signer.mjs"), self.seed.hex(), payload],
             capture_output=True,

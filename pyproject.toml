@@ -1,21 +1,21 @@
 [project]
 name = "lightcomm-api"
-version = "1.0.0"
+version = "1.1.1"
 description = "Unofficial Python client for the LightComm chat (chat.bvnet.org): user API, realtime messaging, voice channels and bot API"
 readme = "README.md"
 license = { text = "MIT" }
 authors = [{ name = "Mardaster" }]
 requires-python = ">=3.10"
 dependencies = []
-
-[project.optional-dependencies]
-socks = ["pysocks"]  # только для SOCKS-прокси (HTTP-прокси работают без зависимостей)
 keywords = ["lightcomm", "chat", "api", "client", "websocket", "webrtc"]
 classifiers = [
   "Programming Language :: Python :: 3",
   "License :: OSI Approved :: MIT License",
   "Operating System :: OS Independent",
 ]
+
+[project.optional-dependencies]
+socks = ["pysocks"]
 
 [tool.setuptools]
 packages = ["lightcomm"]

@@ -27,7 +27,7 @@ cd LightComm
 pip install .
 ```
 
-Требования: **Python 3.10+** и **Node.js** (подписи и WS-обфускация через `lc.wasm` сайта). Python-зависимостей нет. Для SOCKS-прокси дополнительно: `pip install pysocks`.
+Требования: **Python 3.10+** — REST-авторизация и все запросы работают без внешних зависимостей и без Node.js (подписи Ed25519 считаются чистым Python'ом). Node.js нужен только для realtime-сообщений/голоса (WASM-обфускация фреймов сайта). Для SOCKS-прокси дополнительно: `pip install "lightcomm-api[socks]"`.
 
 ## Авторизация
 
@@ -120,7 +120,7 @@ python3 -m lightcomm.listen --list          # голосовые каналы
 
 1. **Вход**: `login:<ts>` → `POST /api/login` → httpOnly-cookie на 30 дней
 2. **Запросы**: каждый мутирующий вызов несёт `user_id + timestamp_ms + Ed25519-подпись` (справочник форматов — [INSTRUCTIONS.md](lightcomm/INSTRUCTIONS.md))
-3. **Подписи** — через оригинальный `lc.wasm` сайта в Node (`signer.mjs`)
+3. **Подписи** — Ed25519 считаются чистым Python'ом (Node/lc.wasm опциональны: `LC_USE_NODE=1`)
 4. **Realtime** — WebSocket `/ws` с WASM-обфускацией фреймов (`realtime.mjs`)
 5. **Голос** — `voice_join` → ticket → WebRTC до SFU (str0m), opus 48 kHz (`voice-listen.mjs`)
 
