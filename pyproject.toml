@@ -16,3 +16,6 @@ classifiers = [
 
 [tool.setuptools]
 packages = ["lightcomm"]
+
+[tool.setuptools.package-data]
+lightcomm = ["*.mjs", "lc.wasm", "package.json", "INSTRUCTIONS.md", "findings/*.md"]

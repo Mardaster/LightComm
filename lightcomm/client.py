@@ -62,6 +62,28 @@ class LightCommError(RuntimeError):
         self.detail = detail
 
 
+def _find_seed_file() -> Path | None:
+    """Поиск seed.bin: cwd → ~/.lightcomm → каталог пакета (для pip-установок)."""
+    for d in (Path.cwd(), Path.home() / ".lightcomm", HERE):
+        f = d / "seed.bin"
+        if f.is_file() and f.stat().st_size == 32:
+            return f
+    return None
+
+
+def _data_dir() -> Path:
+    """Каталог пользовательских данных: cwd → ~/.lightcomm (site-packages read-only)."""
+    env = os.environ.get("LIGHTCOMM_HOME")
+    if env:
+        d = Path(env)
+    elif (Path.cwd() / "seed.bin").is_file():
+        d = Path.cwd()
+    else:
+        d = Path.home() / ".lightcomm"
+    d.mkdir(parents=True, exist_ok=True)
+    return d
+
+
 class LightComm:
     def __init__(
         self,
@@ -71,15 +93,24 @@ class LightComm:
         session_file: str | Path | None = None,
         proxy: str | None = None,
     ) -> None:
-        """seed: 32 байта ключа восстановления, иначе файл seed.bin рядом.
-        session_file: кэш cookie/профиля (по умолчанию .session.json рядом).
+        """seed: 32 байта ключа восстановления, иначе ищется seed.bin
+        (cwd → ~/.lightcomm → каталог пакета).
+        session_file: кэш cookie/профиля (по умолчанию ~/.lightcomm/.session.json).
         proxy: http://host:port или socks5://user:pass@host:port
         (иначе env LIGHTCOMM_PROXY / HTTPS_PROXY)."""
         self.base = base.rstrip("/")
-        self.seed = seed or (HERE / "seed.bin").read_bytes()
-        if len(self.seed) != 32:
-            raise ValueError(f"seed must be 32 bytes, got {len(self.seed)}")
-        self.session_file = Path(session_file or HERE / ".session.json")
+        if seed is None:
+            seed_file = _find_seed_file()
+            if seed_file is None:
+                raise FileNotFoundError(
+                    "seed.bin не найден (ищем в ., ~/.lightcomm, каталоге пакета). "
+                    "Запустите: python3 -m lightcomm.auth"
+                )
+            seed = seed_file.read_bytes()
+        if len(seed) != 32:
+            raise ValueError(f"seed must be 32 bytes, got {len(seed)}")
+        self.seed = seed
+        self.session_file = Path(session_file or _data_dir() / ".session.json")
         self.proxy = proxy or os.environ.get("LIGHTCOMM_PROXY") or os.environ.get("HTTPS_PROXY") or None
         self.cookie: str | None = None
         self.user: dict[str, Any] | None = None

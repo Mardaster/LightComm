@@ -37,6 +37,32 @@ BASE = "https://chat.bvnet.org"
 HERE = Path(__file__).resolve().parent
 
 
+def data_dir() -> Path:
+    """Каталог для seed.bin/.session.json: текущая папка → ~/.lightcomm → пакет.
+    При pip-установке пакетная папка read-only (site-packages), поэтому пользовательские
+    данные живут в ~/.lightcomm, а не в site-packages."""
+    env = os.environ.get("LIGHTCOMM_HOME")
+    if env:
+        d = Path(env)
+        d.mkdir(parents=True, exist_ok=True)
+        return d
+    cwd = Path.cwd()
+    if (cwd / "seed.bin").exists() or (cwd / "pyproject.toml").exists() and "lightcomm" in cwd.name.lower():
+        return cwd
+    d = Path.home() / ".lightcomm"
+    d.mkdir(parents=True, exist_ok=True)
+    return d
+
+
+def find_seed_file() -> Path | None:
+    """Поиск существующего seed.bin: cwd → ~/.lightcomm → каталог пакета."""
+    for d in (Path.cwd(), Path.home() / ".lightcomm", HERE):
+        f = d / "seed.bin"
+        if f.is_file() and f.stat().st_size == 32:
+            return f
+    return None
+
+
 # ------------------------------------------------------------ прокси ----------
 
 def build_opener(proxy: str | None = None) -> urllib.request.OpenerDirector:
@@ -464,14 +490,15 @@ def collect_seed_candidates(proxy: str | None = None, browser_filter: str | None
 
 def ensure_seed(proxy: str | None = None, *, save: bool = True) -> bytes:
     """Гарантирует seed.bin: ищет в браузерах, иначе спрашивает. Возвращает seed."""
-    dest = HERE / "seed.bin"
-    if dest.exists() and len(dest.read_bytes()) == 32:
-        seed = dest.read_bytes()
+    dest = data_dir() / "seed.bin"
+    existing = find_seed_file()
+    if existing is not None:
+        seed = existing.read_bytes()
         ok, note = verify_with_wasm(seed)
         if ok:
-            print(f"[+] seed.bin уже на месте ({note})")
+            print(f"[+] seed уже на месте: {existing} ({note})")
             return seed
-        print("[-] существующий seed.bin не прошёл проверку, ищем другой...", file=sys.stderr)
+        print(f"[-] {existing} не прошёл проверку, ищем другой...", file=sys.stderr)
 
     print("Ищу seed в установленных браузерах...")
     candidates = collect_seed_candidates(proxy=proxy)
