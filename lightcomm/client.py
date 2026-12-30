@@ -38,6 +38,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
 import time
 import urllib.error
@@ -68,14 +69,18 @@ class LightComm:
         *,
         base: str = BASE,
         session_file: str | Path | None = None,
+        proxy: str | None = None,
     ) -> None:
         """seed: 32 байта ключа восстановления, иначе файл seed.bin рядом.
-        session_file: кэш cookie/профиля (по умолчанию .session.json рядом)."""
+        session_file: кэш cookie/профиля (по умолчанию .session.json рядом).
+        proxy: http://host:port или socks5://user:pass@host:port
+        (иначе env LIGHTCOMM_PROXY / HTTPS_PROXY)."""
         self.base = base.rstrip("/")
         self.seed = seed or (HERE / "seed.bin").read_bytes()
         if len(self.seed) != 32:
             raise ValueError(f"seed must be 32 bytes, got {len(self.seed)}")
         self.session_file = Path(session_file or HERE / ".session.json")
+        self.proxy = proxy or os.environ.get("LIGHTCOMM_PROXY") or os.environ.get("HTTPS_PROXY") or None
         self.cookie: str | None = None
         self.user: dict[str, Any] | None = None
         self._extra: dict[str, Any] = {}
@@ -83,6 +88,28 @@ class LightComm:
         self._load_session()
 
     # ---------------- низкий уровень ----------------
+
+    def _opener(self):
+        """Opener с учётом прокси (http/https напрямую, socks через PySocks)."""
+        if not self.proxy:
+            return urllib.request.build_opener()
+        if self.proxy.startswith("socks"):
+            try:
+                import socks  # type: ignore
+                from sockshandler import SocksiPyHandler  # type: ignore
+            except ImportError:
+                raise SystemExit("Для SOCKS-прокси: pip install pysocks")
+            m = re.match(r"(socks[45h]?)://(?:([^:]+):([^@]+)@)?([^:]+):(\d+)", self.proxy)
+            if not m:
+                raise ValueError(f"Не удалось разобрать SOCKS-прокси: {self.proxy}")
+            scheme, user, pwd, host, port = m.groups()
+            st = {"socks": 5, "socks5": 5, "socks5h": 5, "socks4": 4}[scheme]
+            return urllib.request.build_opener(
+                SocksiPyHandler(st, host, int(port), username=user, password=pwd)
+            )
+        return urllib.request.build_opener(
+            urllib.request.ProxyHandler({"http": self.proxy, "https": self.proxy})
+        )
 
     def _sign(self, payload: str) -> tuple[str, str]:
         """(pubkey_b64, sig_b64) для payload — через site WASM в Node."""
@@ -120,7 +147,7 @@ class LightComm:
             url, data=data, headers=headers, method=method or ("POST" if data else "GET")
         )
         try:
-            resp = urllib.request.urlopen(req, timeout=30)
+            resp = self._opener().open(req, timeout=30)
         except urllib.error.HTTPError as e:
             raw = e.read().decode(errors="replace")
             try:
@@ -451,7 +478,7 @@ class LightComm:
         req = urllib.request.Request(
             f"{self.base}/api/ice", headers={"Cookie": self.cookie or ""}
         )
-        d = json.loads(urllib.request.urlopen(req, timeout=10).read())
+        d = json.loads(self._opener().open(req, timeout=10).read())
         urls: list[str] = []
         for s in d.get("ice_servers", []):
             urls.extend(s.get("urls") or [])
@@ -464,7 +491,7 @@ class LightComm:
         req = urllib.request.Request(
             f"{self.base}/api/ice", headers={"Cookie": self.cookie or ""}
         )
-        d = json.loads(urllib.request.urlopen(req, timeout=10).read())
+        d = json.loads(self._opener().open(req, timeout=10).read())
         out = []
         for s in d.get("ice_servers", []):
             entry: dict[str, Any] = {"urls": s.get("urls")}

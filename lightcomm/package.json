@@ -12,7 +12,9 @@
   "type": "commonjs",
   "dependencies": {
     "@discordjs/opus": "^0.11.0",
+    "https-proxy-agent": "^9.1.2",
     "node-datachannel": "^0.33.7",
+    "socks-proxy-agent": "^10.1.1",
     "ws": "^8.23.4"
   }
 }
