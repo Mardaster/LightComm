@@ -1,0 +1,18 @@
+{
+  "name": "lightcomm",
+  "version": "1.0.0",
+  "description": "Неофициальный клиент user-API **chat.bvnet.org**. Даёт полный программный контроль над своим аккаунтом: профиль, сессии, ЛС, серверы/каналы/роли, реакции/пины/голосования, активности, стикеры, медиа-пресайнинг.",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "@discordjs/opus": "^0.11.0",
+    "node-datachannel": "^0.33.7",
+    "ws": "^8.23.4"
+  }
+}

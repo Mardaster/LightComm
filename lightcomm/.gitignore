@@ -1,0 +1,15 @@
+# Секреты
+seed.bin
+.session.json
+*.wav
+
+# Node
+node_modules/
+package-lock.json
+
+# Python
+__pycache__/
+*.py[oc]
+
+# Тестовые записи
+*.wav
